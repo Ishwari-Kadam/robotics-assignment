@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>TG-200 / UR5e dashboard</title>
+<style>body{font:15px system-ui;margin:24px;max-width:760px}.b{display:inline-block;padding:6px 12px;margin:3px;border-radius:6px;background:#ddd}
+.on{background:#2e9e5b;color:#fff}.err{background:#c0392b;color:#fff}pre{background:#111;color:#ddd;padding:10px;height:220px;overflow:auto}</style>
+<h2>TG-200 gripper &amp; pick-and-place</h2>
+<div id="bits"></div>
+<p>CycleCounter: <b id="cc">–</b> &nbsp; GrippingForce: <b id="gf">–</b> &nbsp; MQTT: <b id="conn">connecting…</b></p>
+<p>Pick-and-place state: <b id="st">–</b></p>
+<pre id="log"></pre>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), log=(t)=>{const l=$("log");l.textContent+=t+"\n";l.scrollTop=l.scrollHeight};
+const c=mqtt.connect("ws://"+location.hostname+":9001");
+c.on("connect",()=>{$("conn").textContent="connected";c.subscribe(["gripper/#","pickplace/#"])});
+c.on("message",(t,m)=>{const s=m.toString();
+ if(t==="gripper/pd/in"){const d=JSON.parse(s);$("bits").innerHTML=["PartGripped","GripperOpen","GripperClosed"].map(k=>`<span class="b ${d[k]?"on":""}">${k}=${d[k]}</span>`).join("")}
+ else if(t==="gripper/param/CycleCounter")$("cc").textContent=s;
+ else if(t==="gripper/param/GrippingForce")$("gf").textContent=s;
+ else if(t==="pickplace/state"){const d=JSON.parse(s);$("st").textContent=d.state+(d.cycle?` (cycle ${d.cycle})`:"")}
+ else if(t==="pickplace/log"||t==="gripper/events")log(s);});
+</script>
